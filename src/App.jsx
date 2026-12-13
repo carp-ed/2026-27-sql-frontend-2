@@ -588,31 +588,25 @@ export default function App() {
         {/* LEFT SIDEBAR (Elements) */}
         <div className="w-[380px] bg-[#0c3e4e] border-r-2 border-black flex flex-col shrink-0">
           <div className="flex-1 overflow-y-auto">
-            <div className={`grid text-slate-300 font-semibold h-full ${isJudgeMode || skaterList.length === 0 ? 'grid-cols-[36px_1fr_40px_36px_36px]' : 'grid-cols-[36px_1fr]'}`}>
+            <div className="grid grid-cols-[36px_1fr_40px_36px_36px] text-slate-300 font-semibold h-full">
               {elements.map((el, index) => {
                 const hasWarning = el.fall || (el.info && el.info.trim() !== '');
                 const isOrangeWarning = isJudgeMode && hasWarning;
-                const showJudgeColumns = isJudgeMode || skaterList.length === 0;
+                const hidePreloadedValues = skaterList.length > 0 && !isJudgeMode;
 
                 return (
                 <React.Fragment key={el.id}>
                   <div onClick={() => setActiveIndex(index)} className={`flex items-center justify-center border-b border-r border-[#1a5b6e] text-sm cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white' : ''}`}>{String(index + 1).padStart(2, '0')}</div>
-                  {showJudgeColumns && (
-                    <div onClick={() => setActiveIndex(index)} className={`flex items-center px-2 border-b border-r border-[#1a5b6e] text-base cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white font-bold' : ''}`}>
-                      <input type="text" value={el.name} readOnly className={`w-full bg-transparent outline-none placeholder:text-slate-500/50 cursor-pointer ${isOrangeWarning ? 'text-[#ff9900] font-black drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]' : ''}`} placeholder="-" />
-                    </div>
-                  )}
+                  <div onClick={() => setActiveIndex(index)} className={`flex items-center px-2 border-b border-r border-[#1a5b6e] text-base cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white font-bold' : ''}`}>
+                    <input type="text" value={hidePreloadedValues ? '' : el.name} readOnly className={`w-full bg-transparent outline-none placeholder:text-slate-500/50 cursor-pointer ${isOrangeWarning ? 'text-[#ff9900] font-black drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]' : ''}`} placeholder="-" />
+                  </div>
                   <div onClick={() => setActiveIndex(index)} className={`flex items-center justify-center border-b border-r border-slate-300 cursor-pointer font-bold text-lg ${el.goe !== null ? 'bg-white text-black' : 'bg-[#e0e0e0] text-transparent'}`}>{el.goe !== null ? el.goe : '-'}</div>
-                  {showJudgeColumns && (
-                    <>
-                      <div onClick={(e) => toggleFall(index, e)} className="flex items-center justify-center border-b border-r border-[#1a5b6e] cursor-pointer hover:bg-slate-700/50">
-                        {el.fall && <span className="text-red-500 font-black text-xl leading-none">F</span>}
-                      </div>
-                      <div onClick={() => setActiveIndex(index)} className="flex items-center justify-center border-b border-[#1a5b6e] text-yellow-400 font-mono">
-                        <input type="text" value={el.info} readOnly className="w-full text-center bg-transparent outline-none cursor-not-allowed text-slate-300" />
-                      </div>
-                    </>
-                  )}
+                  <div onClick={(e) => toggleFall(index, e)} className="flex items-center justify-center border-b border-r border-[#1a5b6e] cursor-pointer hover:bg-slate-700/50">
+                    {!hidePreloadedValues && el.fall && <span className="text-red-500 font-black text-xl leading-none">F</span>}
+                  </div>
+                  <div onClick={() => setActiveIndex(index)} className="flex items-center justify-center border-b border-[#1a5b6e] text-yellow-400 font-mono">
+                    <input type="text" value={hidePreloadedValues ? '' : el.info} readOnly className="w-full text-center bg-transparent outline-none cursor-not-allowed text-slate-300" />
+                  </div>
                 </React.Fragment>
               )})}
             </div>
