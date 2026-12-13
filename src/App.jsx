@@ -190,7 +190,7 @@ export default function App() {
           ? { ...skater, ...skaterInfo, elements, pcs, pcsSubScores, isSent: true }
           : skater
       )));
-      setNotification(`✅ 已成功將 [${skaterInfo.name}] 的成績發送至 Firebase 雲端！`);
+      setNotification(`✅ 已成功將 [${skaterInfo.name}] 的成績發送至 Supabase 雲端！`);
     } catch (error) {
       alert(`傳送失敗！\n錯誤訊息: ${error.message}`);
       setIsSent(false); 
@@ -233,7 +233,7 @@ export default function App() {
     }
   };
 
-  const handleImportFromFirebase = async (selectedComp = null) => {
+  const handleImportFromSupabase = async (selectedComp = null) => {
     const compName = typeof selectedComp === 'string' ? selectedComp : '';
     
     if (!compName) {
@@ -528,7 +528,7 @@ export default function App() {
                 <div className="text-slate-400 text-center py-4 font-bold">No matching events found.</div>
               ) : (
                 filteredEvents.map(ev => (
-                  <button key={ev} onClick={() => handleImportFromFirebase(ev)} className="w-full text-left px-5 py-4 bg-[#2a2a2a] hover:bg-[#3a3a3a] text-slate-200 font-bold rounded border border-slate-700 transition-colors text-lg flex items-center justify-between group">
+                  <button key={ev} onClick={() => handleImportFromSupabase(ev)} className="w-full text-left px-5 py-4 bg-[#2a2a2a] hover:bg-[#3a3a3a] text-slate-200 font-bold rounded border border-slate-700 transition-colors text-lg flex items-center justify-between group">
                     <span>{ev}</span><span className="text-slate-500 group-hover:text-blue-400 transition-colors text-sm">➔</span>
                   </button>
                 ))
@@ -575,7 +575,7 @@ export default function App() {
         </div>
         <div className="flex-1"></div>
         <button onClick={() => setShowBlocker(!showBlocker)} className="text-slate-300 px-4 py-2 hover:bg-slate-700 border border-slate-600 rounded bg-slate-800 mr-2 flex items-center gap-2"><span className="text-lg leading-none">⬛</span> BLOCKER</button>
-        <button onClick={() => handleImportFromFirebase()} className="text-slate-300 px-4 py-2 hover:bg-slate-700 border border-slate-600 rounded bg-slate-800 mr-2 flex items-center gap-2"><span className="text-lg leading-none">☁️</span> DB IMPORT</button>
+        <button onClick={() => handleImportFromSupabase()} className="text-slate-300 px-4 py-2 hover:bg-slate-700 border border-slate-600 rounded bg-slate-800 mr-2 flex items-center gap-2"><span className="text-lg leading-none">☁️</span> DB IMPORT</button>
         <button onClick={() => handleNewProgram(true)} className="text-slate-300 px-4 py-2 hover:bg-slate-700 border border-slate-600 rounded bg-slate-800 mr-2 flex items-center gap-2"><span className="text-lg leading-none">📄</span> NEW</button>
         <button onClick={() => setIsInputMode(!isInputMode)} className={`px-5 py-2 border rounded mr-2 flex items-center gap-2 font-bold shadow-md transition-colors ${isInputMode ? 'bg-[#990000] border-[#cc0000]' : 'bg-[#0b5394] border-[#1e768f]'}`}>
           {isInputMode ? '📺 VIDEO' : '⌨️ INPUT'}
@@ -588,24 +588,31 @@ export default function App() {
         {/* LEFT SIDEBAR (Elements) */}
         <div className="w-[380px] bg-[#0c3e4e] border-r-2 border-black flex flex-col shrink-0">
           <div className="flex-1 overflow-y-auto">
-            <div className="grid grid-cols-[36px_1fr_40px_36px_36px] text-slate-300 font-semibold h-full">
+            <div className={`grid text-slate-300 font-semibold h-full ${isJudgeMode || skaterList.length === 0 ? 'grid-cols-[36px_1fr_40px_36px_36px]' : 'grid-cols-[36px_1fr]'}`}>
               {elements.map((el, index) => {
                 const hasWarning = el.fall || (el.info && el.info.trim() !== '');
                 const isOrangeWarning = isJudgeMode && hasWarning;
+                const showJudgeColumns = isJudgeMode || skaterList.length === 0;
 
                 return (
                 <React.Fragment key={el.id}>
                   <div onClick={() => setActiveIndex(index)} className={`flex items-center justify-center border-b border-r border-[#1a5b6e] text-sm cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white' : ''}`}>{String(index + 1).padStart(2, '0')}</div>
-                  <div onClick={() => setActiveIndex(index)} className={`flex items-center px-2 border-b border-r border-[#1a5b6e] text-base cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white font-bold' : ''}`}>
-                    <input type="text" value={el.name} readOnly className={`w-full bg-transparent outline-none placeholder:text-slate-500/50 cursor-pointer ${isOrangeWarning ? 'text-[#ff9900] font-black drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]' : ''}`} placeholder="-" />
-                  </div>
+                  {showJudgeColumns && (
+                    <div onClick={() => setActiveIndex(index)} className={`flex items-center px-2 border-b border-r border-[#1a5b6e] text-base cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white font-bold' : ''}`}>
+                      <input type="text" value={el.name} readOnly className={`w-full bg-transparent outline-none placeholder:text-slate-500/50 cursor-pointer ${isOrangeWarning ? 'text-[#ff9900] font-black drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]' : ''}`} placeholder="-" />
+                    </div>
+                  )}
                   <div onClick={() => setActiveIndex(index)} className={`flex items-center justify-center border-b border-r border-slate-300 cursor-pointer font-bold text-lg ${el.goe !== null ? 'bg-white text-black' : 'bg-[#e0e0e0] text-transparent'}`}>{el.goe !== null ? el.goe : '-'}</div>
-                  <div onClick={(e) => toggleFall(index, e)} className="flex items-center justify-center border-b border-r border-[#1a5b6e] cursor-pointer hover:bg-slate-700/50">
-                    {el.fall && <span className="text-red-500 font-black text-xl leading-none">F</span>}
-                  </div>
-                  <div onClick={() => setActiveIndex(index)} className="flex items-center justify-center border-b border-[#1a5b6e] text-yellow-400 font-mono">
-                    <input type="text" value={el.info} readOnly className="w-full text-center bg-transparent outline-none cursor-not-allowed text-slate-300" />
-                  </div>
+                  {showJudgeColumns && (
+                    <>
+                      <div onClick={(e) => toggleFall(index, e)} className="flex items-center justify-center border-b border-r border-[#1a5b6e] cursor-pointer hover:bg-slate-700/50">
+                        {el.fall && <span className="text-red-500 font-black text-xl leading-none">F</span>}
+                      </div>
+                      <div onClick={() => setActiveIndex(index)} className="flex items-center justify-center border-b border-[#1a5b6e] text-yellow-400 font-mono">
+                        <input type="text" value={el.info} readOnly className="w-full text-center bg-transparent outline-none cursor-not-allowed text-slate-300" />
+                      </div>
+                    </>
+                  )}
                 </React.Fragment>
               )})}
             </div>
