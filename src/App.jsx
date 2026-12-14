@@ -58,6 +58,7 @@ const normalizePcsSubScores = (savedScores) => Object.fromEntries(
 
 export default function App() {
   const [elements, setElements] = useState(createInitialElements);
+  const [blindElementRows, setBlindElementRows] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isSent, setIsSent] = useState(false);
   const [notification, setNotification] = useState(''); 
@@ -208,6 +209,7 @@ export default function App() {
   const handleNewProgram = (requireConfirm = true) => {
     if (!requireConfirm || window.confirm("確定要清空所有資料嗎？")) {
       resetScoresAndElements(true);
+      setBlindElementRows([]);
       setIsJudgeMode(false);
       setSkaterInfo({ id: '', comp: skaterInfo.comp, stn: '', noc: '', name: '' });
       setSkaterList([]);
@@ -297,6 +299,7 @@ export default function App() {
         setIsJudgeMode(false); 
         resetScoresAndElements(false);
         setElements(loadedSkaters[0].elements);
+        setBlindElementRows(Array.from({ length: 16 }, (_, index) => index));
         setPcs(loadedSkaters[0].pcs);
         setPcsSubScores(loadedSkaters[0].pcsSubScores);
         setIsSent(loadedSkaters[0].isSent);
@@ -315,6 +318,7 @@ export default function App() {
     setIsJudgeMode(newMode);
     
     if (newMode && skaterList.length > 0) {
+        setBlindElementRows([]);
         const official = skaterList[currentSkaterIndex].officialElements;
         if (official) {
             const updatedElements = elements.map((el, i) => ({
@@ -357,6 +361,7 @@ export default function App() {
       setIsJudgeMode(false); 
       resetScoresAndElements(false);
       setElements(skaterList[nextIdx].elements);
+      setBlindElementRows(Array.from({ length: 16 }, (_, index) => index));
       setPcs(skaterList[nextIdx].pcs);
       setPcsSubScores(skaterList[nextIdx].pcsSubScores);
       setIsSent(skaterList[nextIdx].isSent);
@@ -379,6 +384,7 @@ export default function App() {
   };
 
   const appendToName = (str) => {
+    setBlindElementRows(previous => previous.filter(index => index !== activeIndex));
     const newElements = elements.map((element, index) => {
       if (index !== activeIndex) return element;
 
@@ -396,6 +402,7 @@ export default function App() {
   };
 
   const clearName = () => {
+    setBlindElementRows(previous => previous.filter(index => index !== activeIndex));
     const newElements = elements.map((element, index) => (
       index === activeIndex ? { ...element, name: '' } : element
     ));
@@ -405,6 +412,7 @@ export default function App() {
 
   const toggleFall = (index, e) => {
     e.stopPropagation();
+    setBlindElementRows(previous => previous.filter(rowIndex => rowIndex !== index));
     const newElements = elements.map((element, elementIndex) => (
       elementIndex === index ? { ...element, fall: !element.fall } : element
     ));
@@ -592,7 +600,7 @@ export default function App() {
               {elements.map((el, index) => {
                 const hasWarning = el.fall || (el.info && el.info.trim() !== '');
                 const isOrangeWarning = isJudgeMode && hasWarning;
-                const hidePreloadedValues = skaterList.length > 0 && !isJudgeMode;
+                const hidePreloadedValues = blindElementRows.includes(index);
 
                 return (
                 <React.Fragment key={el.id}>
@@ -625,7 +633,7 @@ export default function App() {
                   <div className="flex items-center gap-3">
                     <span className="text-slate-400 font-bold tracking-wider uppercase text-sm">Row {String(activeIndex + 1).padStart(2, '0')}</span>
                     <div className={`text-xl font-mono font-bold bg-black px-4 py-1.5 rounded min-w-[150px] min-h-[40px] flex items-center shadow-inner border border-slate-800 ${isJudgeMode && (elements[activeIndex]?.fall || elements[activeIndex]?.info) ? 'text-[#ff9900]' : 'text-white'}`}>
-                      {elements[activeIndex].name}<span className="w-2 h-5 bg-blue-500 animate-pulse ml-1"></span>
+                      {blindElementRows.includes(activeIndex) ? '' : elements[activeIndex].name}<span className="w-2 h-5 bg-blue-500 animate-pulse ml-1"></span>
                     </div>
                   </div>
                   <button onClick={clearName} className="px-6 py-2 bg-[#7a3333] hover:bg-[#990000] text-white font-bold rounded border border-[#542121] transition-colors shadow-sm tracking-wider">CLEAR</button>
