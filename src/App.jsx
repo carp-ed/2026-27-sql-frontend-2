@@ -25,6 +25,16 @@ const createInitialPcsSubScores = () => ({
   skatingSkills: Array(pcsCriteria.skatingSkills.length).fill(null),
 });
 
+const normalizePlannedElement = (elementName) => String(elementName || '')
+  .split('+')
+  .map(part => {
+    const suffixMatch = part.match(/^(.*(?:Sp|Sq|Tw|Li|Ds))(?:.*)$/i);
+    if (suffixMatch) return suffixMatch[1];
+    const baseSuffixMatch = part.match(/^(.*(?:A|Lz|F|Lo|S|T))(?:qb|b)$/i);
+    return baseSuffixMatch ? baseSuffixMatch[1] : part;
+  })
+  .join('+');
+
 const normalizeElements = (savedElements) => {
   if (!Array.isArray(savedElements)) return createInitialElements();
 
@@ -299,7 +309,8 @@ export default function App() {
 
         snap.forEach(doc => {
             const data = doc.data();
-            const pNames = Array.isArray(data.planned_elements) ? data.planned_elements : (data.planned_elements ? String(data.planned_elements).split(',').map(s=>s.trim()) : []);
+            const pNames = (Array.isArray(data.planned_elements) ? data.planned_elements : (data.planned_elements ? String(data.planned_elements).split(',').map(s=>s.trim()) : []))
+              .map(normalizePlannedElement);
             const pInfos = Array.isArray(data.planned_info) ? data.planned_info : (data.planned_info ? String(data.planned_info).split(',').map(s=>s.trim()) : []);
             const pFalls = Array.isArray(data.planned_falls) ? data.planned_falls.map(v => v === true || String(v) === 'true') : (data.planned_falls ? String(data.planned_falls).split(',').map(s=>s.trim()==='true') : []);
             
