@@ -59,6 +59,7 @@ const normalizePcsSubScores = (savedScores) => Object.fromEntries(
 export default function App() {
   const [elements, setElements] = useState(createInitialElements);
   const [blindElementRows, setBlindElementRows] = useState([]);
+  const [blindPcsFields, setBlindPcsFields] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isSent, setIsSent] = useState(false);
   const [notification, setNotification] = useState(''); 
@@ -165,6 +166,24 @@ export default function App() {
     }
 
     const original_elements = elements.map(el => ({ name: el.name, info: el.info }));
+    const submissionElements = elements.map((element, index) => ({
+      ...element,
+      goe: blindElementRows.includes(index) ? null : element.goe
+    }));
+    const submissionPcs = Object.fromEntries(
+      Object.keys(pcs).map(category => [
+        category,
+        blindPcsFields.includes(`${category}:overall`) ? '0.00' : pcs[category]
+      ])
+    );
+    const submissionPcsSubScores = Object.fromEntries(
+      Object.keys(pcsSubScores).map(category => [
+        category,
+        pcsSubScores[category].map((score, index) =>
+          blindPcsFields.includes(`${category}:${index}`) ? null : score
+        )
+      ])
+    );
     const parsedStn = parseInt(skaterInfo.stn, 10);
     const payload = {
       skater: skaterInfo.name,
@@ -173,10 +192,10 @@ export default function App() {
       competition: skaterInfo.comp,
       _newSession: true,
       ...(skaterInfo.factor ? { factor: Number(skaterInfo.factor) } : {}),
-      elements: elements,
+      elements: submissionElements,
       original_elements: original_elements,
-      pcs: { composition: pcs.composition, presentation: pcs.presentation, skatingSkills: pcs.skatingSkills },
-      pcs_criteria: pcsSubScores,
+      pcs: submissionPcs,
+      pcs_criteria: submissionPcsSubScores,
       timestamp: new Date().toISOString()
     };
 
@@ -188,7 +207,7 @@ export default function App() {
       );
       setSkaterList(previousList => previousList.map((skater, index) => (
         index === currentSkaterIndex
-          ? { ...skater, ...skaterInfo, elements, pcs, pcsSubScores, isSent: true }
+          ? { ...skater, ...skaterInfo, elements: submissionElements, pcs: submissionPcs, pcsSubScores: submissionPcsSubScores, isSent: true }
           : skater
       )));
       setNotification(`✅ 已成功將 [${skaterInfo.name}] 的成績發送至 Supabase 雲端！`);
@@ -210,6 +229,7 @@ export default function App() {
     if (!requireConfirm || window.confirm("確定要清空所有資料嗎？")) {
       resetScoresAndElements(true);
       setBlindElementRows([]);
+      setBlindPcsFields([]);
       setIsJudgeMode(false);
       setSkaterInfo({ id: '', comp: skaterInfo.comp, stn: '', noc: '', name: '' });
       setSkaterList([]);
@@ -300,6 +320,12 @@ export default function App() {
         resetScoresAndElements(false);
         setElements(loadedSkaters[0].elements);
         setBlindElementRows(Array.from({ length: 16 }, (_, index) => index));
+        setBlindPcsFields([
+          ...['composition', 'presentation', 'skatingSkills'].flatMap(category => [
+            `${category}:overall`,
+            ...Array.from({ length: pcsCriteria[category].length }, (_, index) => `${category}:${index}`)
+          ])
+        ]);
         setPcs(loadedSkaters[0].pcs);
         setPcsSubScores(loadedSkaters[0].pcsSubScores);
         setIsSent(loadedSkaters[0].isSent);
@@ -362,6 +388,12 @@ export default function App() {
       resetScoresAndElements(false);
       setElements(skaterList[nextIdx].elements);
       setBlindElementRows(Array.from({ length: 16 }, (_, index) => index));
+      setBlindPcsFields([
+        ...['composition', 'presentation', 'skatingSkills'].flatMap(category => [
+          `${category}:overall`,
+          ...Array.from({ length: pcsCriteria[category].length }, (_, index) => `${category}:${index}`)
+        ])
+      ]);
       setPcs(skaterList[nextIdx].pcs);
       setPcsSubScores(skaterList[nextIdx].pcsSubScores);
       setIsSent(skaterList[nextIdx].isSent);
@@ -375,6 +407,7 @@ export default function App() {
   };
 
   const handleGoeClick = (score) => {
+    setBlindElementRows(previous => previous.filter(index => index !== activeIndex));
     const newElements = elements.map((element, index) => (
       index === activeIndex ? { ...element, goe: score } : element
     ));
@@ -430,6 +463,10 @@ export default function App() {
 
   const handleModalNumberClick = (num) => {
     const val = `${num}.00`;
+    const fieldKey = activeModalField === 'overall'
+      ? `${activePcsCategory}:overall`
+      : `${activePcsCategory}:${activeModalField}`;
+    setBlindPcsFields(previous => previous.filter(field => field !== fieldKey));
     if (activeModalField === 'overall') {
         setPcs(prev => ({ ...prev, [activePcsCategory]: val }));
     } else {
@@ -443,6 +480,10 @@ export default function App() {
   };
 
   const handleModalDecimalClick = (dec) => {
+    const fieldKey = activeModalField === 'overall'
+      ? `${activePcsCategory}:overall`
+      : `${activePcsCategory}:${activeModalField}`;
+    setBlindPcsFields(previous => previous.filter(field => field !== fieldKey));
     if (activeModalField === 'overall') {
         setPcs(prev => {
             const current = prev[activePcsCategory] || '0.00';
@@ -468,7 +509,9 @@ export default function App() {
 
   // 計算平均分
   const currentSubScores = pcsSubScores[activePcsCategory] || [];
-  const filledScores = currentSubScores.filter(s => s !== null).map(Number);
+  const filledScores = currentSubScores
+    .filter((score, index) => !blindPcsFields.includes(`${activePcsCategory}:${index}`) && score !== null)
+    .map(Number);
   const calculatedAvg = filledScores.length > 0 ? (filledScores.reduce((a, b) => a + b, 0) / filledScores.length).toFixed(2) : '--';
   
   const goeButtons = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
@@ -608,7 +651,7 @@ export default function App() {
                   <div onClick={() => setActiveIndex(index)} className={`flex items-center px-2 border-b border-r border-[#1a5b6e] text-base cursor-pointer ${activeIndex === index ? 'bg-[#1e768f] text-white font-bold' : ''}`}>
                     <input type="text" value={hidePreloadedValues ? '' : el.name} readOnly className={`w-full bg-transparent outline-none placeholder:text-slate-500/50 cursor-pointer ${isOrangeWarning ? 'text-[#ff9900] font-black drop-shadow-[0_0_2px_rgba(0,0,0,0.8)]' : ''}`} placeholder="-" />
                   </div>
-                  <div onClick={() => setActiveIndex(index)} className={`flex items-center justify-center border-b border-r border-slate-300 cursor-pointer font-bold text-lg ${el.goe !== null ? 'bg-white text-black' : 'bg-[#e0e0e0] text-transparent'}`}>{el.goe !== null ? el.goe : '-'}</div>
+                  <div onClick={() => setActiveIndex(index)} className={`flex items-center justify-center border-b border-r border-slate-300 cursor-pointer font-bold text-lg ${!blindElementRows.includes(index) && el.goe !== null ? 'bg-white text-black' : 'bg-[#e0e0e0] text-transparent'}`}>{!blindElementRows.includes(index) && el.goe !== null ? el.goe : '-'}</div>
                   <div onClick={(e) => toggleFall(index, e)} className="flex items-center justify-center border-b border-r border-[#1a5b6e] cursor-pointer hover:bg-slate-700/50">
                     {!hidePreloadedValues && el.fall && <span className="text-red-500 font-black text-xl leading-none">F</span>}
                   </div>
@@ -774,12 +817,12 @@ export default function App() {
                      <div className="flex-1 space-y-2 overflow-y-auto pr-2 custom-scrollbar">
                         <div onClick={() => setActiveModalField('overall')} className={`p-3 rounded border-2 cursor-pointer flex justify-between items-center transition-colors mb-4 shadow-md ${activeModalField === 'overall' ? (activePcsCategory === 'composition' ? 'bg-[#0b5394] border-[#4fa3e3]' : activePcsCategory === 'presentation' ? 'bg-[#990000] border-[#ff4d4d]' : 'bg-[#b45f06] border-[#ff9933]') : 'bg-[#333] border-slate-600 hover:bg-[#444]'}`}>
                           <span className="font-black text-white tracking-widest uppercase">Overall Score</span>
-                          <span className={`text-2xl font-mono px-3 py-1 rounded bg-black/50 ${activeModalField === 'overall' ? 'text-white' : 'text-slate-300'}`}>{pcs[activePcsCategory]}</span>
+                          <span className={`text-2xl font-mono px-3 py-1 rounded bg-black/50 ${activeModalField === 'overall' ? 'text-white' : 'text-slate-300'}`}>{blindPcsFields.includes(`${activePcsCategory}:overall`) ? '--' : pcs[activePcsCategory]}</span>
                         </div>
                         {pcsCriteria[activePcsCategory]?.map((criterion, idx) => (
                           <div key={idx} onClick={() => setActiveModalField(idx)} className={`p-3 rounded border cursor-pointer flex justify-between items-center transition-colors ${activeModalField === idx ? 'bg-slate-700 border-yellow-500' : 'bg-[#2a2a2a] border-slate-700 hover:bg-[#333]'}`}>
                             <span className="text-slate-300 text-sm leading-snug w-[75%] pr-2">{criterion}</span>
-                            <span className={`text-xl font-mono px-3 py-1 rounded text-center min-w-[70px] ${pcsSubScores[activePcsCategory][idx] !== null ? 'bg-slate-900 text-yellow-400' : 'bg-slate-800 text-slate-500'}`}>{pcsSubScores[activePcsCategory][idx] !== null ? pcsSubScores[activePcsCategory][idx] : '-.--'}</span>
+                            <span className={`text-xl font-mono px-3 py-1 rounded text-center min-w-[70px] ${!blindPcsFields.includes(`${activePcsCategory}:${idx}`) && pcsSubScores[activePcsCategory][idx] !== null ? 'bg-slate-900 text-yellow-400' : 'bg-slate-800 text-slate-500'}`}>{!blindPcsFields.includes(`${activePcsCategory}:${idx}`) && pcsSubScores[activePcsCategory][idx] !== null ? pcsSubScores[activePcsCategory][idx] : '-.--'}</span>
                           </div>
                         ))}
                      </div>
@@ -816,7 +859,7 @@ export default function App() {
           {/* GOE Buttons (Always visible at bottom) */}
           <div className="h-16 flex bg-[#1a1a1a] p-1 gap-1 shrink-0 z-20 shadow-[0_-5px_15px_rgba(0,0,0,0.5)]">
             {goeButtons.map((btn) => {
-              const isSelected = elements[activeIndex].goe === btn;
+              const isSelected = !blindElementRows.includes(activeIndex) && elements[activeIndex].goe === btn;
               let btnClass;
               if (btn < 0) {
                 btnClass = isSelected ? "bg-[#e0a8a8] text-[#542121] border-[#7a3333] hover:bg-[#f0b8b8]" : "bg-[#542121] text-[#e0a8a8] border-[#7a3333] hover:bg-[#6e2b2b]";
@@ -837,7 +880,7 @@ export default function App() {
                 return (
                   <div key={key} className={`flex h-full border-2 shadow-sm rounded-sm overflow-hidden cursor-pointer active:scale-95 transition-all ${isPcsPanelOpen && activePcsCategory === key ? 'border-white scale-[1.02]' : 'border-slate-600'}`} onClick={() => openPcsModal(key)}>
                     <div style={{ backgroundColor: config.bg }} className="text-white px-3 flex items-center font-bold text-sm writing-vertical">{config.label}</div>
-                    <div style={{ color: config.bg }} className="w-24 bg-white flex items-center justify-center font-bold text-3xl outline-none">{pcs[key]}</div>
+                    <div style={{ color: config.bg }} className="w-24 bg-white flex items-center justify-center font-bold text-3xl outline-none">{blindPcsFields.includes(`${key}:overall`) ? '--' : pcs[key]}</div>
                   </div>
                 );
               })}
