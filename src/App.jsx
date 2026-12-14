@@ -204,7 +204,6 @@ export default function App() {
       stn: parsedStn,
       noc: skaterInfo.noc,
       competition: skaterInfo.comp,
-      _newSession: true,
       ...(skaterInfo.factor ? { factor: Number(skaterInfo.factor) } : {}),
       elements: submissionElements,
       original_elements: original_elements,
