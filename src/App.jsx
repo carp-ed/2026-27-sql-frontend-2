@@ -165,11 +165,21 @@ export default function App() {
 
   const submitScoresToBackend = async () => {
     setIsSent(true); 
-    let skater_id = skaterInfo.id;
-    if (!skater_id) {
-        skater_id = skaterInfo.name && skaterInfo.name !== 'WAITING FOR DATA...' ? skaterInfo.name : `Unknown_${skaterInfo.stn || Date.now()}`;
-        if (skaterInfo.comp && skater_id.startsWith('Unknown_')) skater_id = `${skaterInfo.comp}_STN${skaterInfo.stn || Date.now()}`;
+    const isNewSkater = !skaterInfo.id;
+    const parsedStn = parseInt(skaterInfo.stn, 10);
+
+    if (!skaterInfo.comp.trim()) {
+      alert('請輸入 Event Name。');
+      setIsSent(false);
+      return;
     }
+    if (!Number.isInteger(parsedStn) || parsedStn <= 0) {
+      alert('請輸入有效的 STN，供後續 Protocol PDF 對齊。');
+      setIsSent(false);
+      return;
+    }
+    const skaterName = skaterInfo.name.trim();
+    const hasSkaterName = Boolean(skaterName) && skaterName !== 'WAITING FOR DATA...';
 
     const original_elements = elements.map(el => ({ name: el.name, info: el.info }));
     const submissionElements = elements.map((element, index) => ({
@@ -190,10 +200,8 @@ export default function App() {
         )
       ])
     );
-    const parsedStn = parseInt(skaterInfo.stn, 10);
     const payload = {
-      skater: skaterInfo.name,
-      stn: isNaN(parsedStn) ? skaterInfo.stn : parsedStn,
+      stn: parsedStn,
       noc: skaterInfo.noc,
       competition: skaterInfo.comp,
       _newSession: true,
@@ -204,16 +212,26 @@ export default function App() {
       pcs_criteria: submissionPcsSubScores,
       timestamp: new Date().toISOString()
     };
+    if (hasSkaterName) payload.skater = skaterName;
 
 
     try {
-      await supabaseLegacy.setDoc(
-        supabaseLegacy.doc(db, "scores", skater_id),
-        payload
-      );
+      const saved = isNewSkater
+        ? await supabaseLegacy.addDoc(
+            supabaseLegacy.collection(db, "scores"),
+            payload
+          )
+        : await supabaseLegacy.setDoc(
+            supabaseLegacy.doc(db, "scores", skaterInfo.id),
+            payload
+          );
+      const savedSkaterInfo = isNewSkater
+        ? { ...skaterInfo, id: saved.id }
+        : skaterInfo;
+      setSkaterInfo(savedSkaterInfo);
       setSkaterList(previousList => previousList.map((skater, index) => (
         index === currentSkaterIndex
-          ? { ...skater, ...skaterInfo, elements: submissionElements, pcs: submissionPcs, pcsSubScores: submissionPcsSubScores, isSent: true }
+          ? { ...skater, ...savedSkaterInfo, elements: submissionElements, pcs: submissionPcs, pcsSubScores: submissionPcsSubScores, isSent: true }
           : skater
       )));
       setNotification(`✅ 已成功將 [${skaterInfo.name}] 的成績發送至 Supabase 雲端！`);
@@ -627,7 +645,7 @@ export default function App() {
             <span className="mx-1">|</span>
             <input type="text" value={skaterInfo.noc} onChange={e => updateSkaterInfo('noc', e.target.value)} className="bg-transparent outline-none hover:bg-slate-700 px-1 w-12 rounded text-center" />
             <span className="mx-1">|</span>
-            <input type="text" value={skaterInfo.name} onChange={e => updateSkaterInfo('name', e.target.value.replace(/\//g, ' & '))} className="bg-transparent outline-none hover:bg-slate-700 px-1 w-[200px] rounded font-bold" placeholder="Skater Name" />
+            <input type="text" value={skaterInfo.name} onChange={e => updateSkaterInfo('name', e.target.value.replace(/\//g, ' & '))} className="bg-transparent outline-none hover:bg-slate-700 px-1 w-[200px] rounded font-bold" placeholder="Skater Name (optional)" />
           </div>
         </div>
         <div className="flex-1"></div>
