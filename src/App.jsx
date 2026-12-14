@@ -14,9 +14,9 @@ const createInitialElements = () => Array.from({ length: 16 }, (_, i) => ({
 }));
 
 const createInitialPcs = () => ({
-  composition: '0.00',
-  presentation: '0.00',
-  skatingSkills: '0.00'
+  composition: '',
+  presentation: '',
+  skatingSkills: ''
 });
 
 const createInitialPcsSubScores = () => ({
@@ -41,9 +41,15 @@ const normalizeElements = (savedElements) => {
 };
 
 const normalizePcs = (savedPcs) => ({
-  composition: typeof savedPcs?.composition === 'string' ? savedPcs.composition : '0.00',
-  presentation: typeof savedPcs?.presentation === 'string' ? savedPcs.presentation : '0.00',
-  skatingSkills: typeof savedPcs?.skatingSkills === 'string' ? savedPcs.skatingSkills : '0.00'
+  composition: typeof savedPcs?.composition === 'string' && savedPcs.composition !== '0.00'
+    ? savedPcs.composition
+    : '',
+  presentation: typeof savedPcs?.presentation === 'string' && savedPcs.presentation !== '0.00'
+    ? savedPcs.presentation
+    : '',
+  skatingSkills: typeof savedPcs?.skatingSkills === 'string' && savedPcs.skatingSkills !== '0.00'
+    ? savedPcs.skatingSkills
+    : ''
 });
 
 const normalizePcsSubScores = (savedScores) => Object.fromEntries(
@@ -173,7 +179,7 @@ export default function App() {
     const submissionPcs = Object.fromEntries(
       Object.keys(pcs).map(category => [
         category,
-        blindPcsFields.includes(`${category}:overall`) ? '0.00' : pcs[category]
+        blindPcsFields.includes(`${category}:overall`) || !pcs[category] ? '0.00' : pcs[category]
       ])
     );
     const submissionPcsSubScores = Object.fromEntries(
@@ -817,7 +823,7 @@ export default function App() {
                      <div className="flex-1 space-y-2 overflow-y-auto pr-2 custom-scrollbar">
                         <div onClick={() => setActiveModalField('overall')} className={`p-3 rounded border-2 cursor-pointer flex justify-between items-center transition-colors mb-4 shadow-md ${activeModalField === 'overall' ? (activePcsCategory === 'composition' ? 'bg-[#0b5394] border-[#4fa3e3]' : activePcsCategory === 'presentation' ? 'bg-[#990000] border-[#ff4d4d]' : 'bg-[#b45f06] border-[#ff9933]') : 'bg-[#333] border-slate-600 hover:bg-[#444]'}`}>
                           <span className="font-black text-white tracking-widest uppercase">Overall Score</span>
-                          <span className={`text-2xl font-mono px-3 py-1 rounded bg-black/50 ${activeModalField === 'overall' ? 'text-white' : 'text-slate-300'}`}>{blindPcsFields.includes(`${activePcsCategory}:overall`) ? '--' : pcs[activePcsCategory]}</span>
+                          <span className={`text-2xl font-mono px-3 py-1 rounded bg-black/50 ${activeModalField === 'overall' ? 'text-white' : 'text-slate-300'}`}>{blindPcsFields.includes(`${activePcsCategory}:overall`) || !pcs[activePcsCategory] ? '-' : pcs[activePcsCategory]}</span>
                         </div>
                         {pcsCriteria[activePcsCategory]?.map((criterion, idx) => (
                           <div key={idx} onClick={() => setActiveModalField(idx)} className={`p-3 rounded border cursor-pointer flex justify-between items-center transition-colors ${activeModalField === idx ? 'bg-slate-700 border-yellow-500' : 'bg-[#2a2a2a] border-slate-700 hover:bg-[#333]'}`}>
@@ -880,7 +886,7 @@ export default function App() {
                 return (
                   <div key={key} className={`flex h-full border-2 shadow-sm rounded-sm overflow-hidden cursor-pointer active:scale-95 transition-all ${isPcsPanelOpen && activePcsCategory === key ? 'border-white scale-[1.02]' : 'border-slate-600'}`} onClick={() => openPcsModal(key)}>
                     <div style={{ backgroundColor: config.bg }} className="text-white px-3 flex items-center font-bold text-sm writing-vertical">{config.label}</div>
-                    <div style={{ color: config.bg }} className="w-24 bg-white flex items-center justify-center font-bold text-3xl outline-none">{blindPcsFields.includes(`${key}:overall`) ? '--' : pcs[key]}</div>
+                    <div style={{ color: config.bg }} className="w-24 bg-white flex items-center justify-center font-bold text-3xl outline-none">{blindPcsFields.includes(`${key}:overall`) || !pcs[key] ? '-' : pcs[key]}</div>
                   </div>
                 );
               })}
