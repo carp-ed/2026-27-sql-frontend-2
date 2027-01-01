@@ -72,6 +72,28 @@ const normalizePcsSubScores = (savedScores) => Object.fromEntries(
   ])
 );
 
+const buildEmbedUrl = (videoUrl) => {
+  if (!videoUrl) return '';
+  let finalUrl = videoUrl;
+  try {
+    const ytRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
+    const ytMatch = videoUrl.match(ytRegex);
+    if (ytMatch?.[1]) {
+      finalUrl = `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?playsinline=1&autoplay=0&rel=0`;
+    } else if (videoUrl.match(/(BV[a-zA-Z0-9]+)/)) {
+      finalUrl = `https://player.bilibili.com/player.html?bvid=${videoUrl.match(/(BV[a-zA-Z0-9]+)/)[1]}&autoplay=0`;
+    } else if (videoUrl.match(/vimeo\.com\/(?:video\/)?([0-9]+)/)) {
+      finalUrl = `https://player.vimeo.com/video/${videoUrl.match(/vimeo\.com\/(?:video\/)?([0-9]+)/)[1]}?autoplay=0`;
+    } else {
+      const iframeMatch = videoUrl.match(/src="([^"]+)"/);
+      if (iframeMatch?.[1]) finalUrl = iframeMatch[1];
+    }
+  } catch (error) {
+    console.warn("URL Error", error);
+  }
+  return finalUrl;
+};
+
 export default function App() {
   const [elements, setElements] = useState(createInitialElements);
   const [blindElementRows, setBlindElementRows] = useState([]);
@@ -147,23 +169,7 @@ export default function App() {
 
   const handleVideoLoad = () => {
     if (!videoUrl) return;
-    let finalUrl = videoUrl;
-    try {
-        const ytRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i;
-        const ytMatch = videoUrl.match(ytRegex);
-        if (ytMatch && ytMatch[1]) {
-            const videoId = ytMatch[1];
-            finalUrl = `https://www.youtube-nocookie.com/embed/${videoId}?playsinline=1&autoplay=0&rel=0`;
-        } else if (videoUrl.match(/(BV[a-zA-Z0-9]+)/)) {
-            finalUrl = `https://player.bilibili.com/player.html?bvid=${videoUrl.match(/(BV[a-zA-Z0-9]+)/)[1]}&autoplay=0`;
-        } else if (videoUrl.match(/vimeo\.com\/(?:video\/)?([0-9]+)/)) {
-            finalUrl = `https://player.vimeo.com/video/${videoUrl.match(/vimeo\.com\/(?:video\/)?([0-9]+)/)[1]}?autoplay=0`;
-        } else {
-            const iframeMatch = videoUrl.match(/src="([^"]+)"/);
-            if (iframeMatch && iframeMatch[1]) finalUrl = iframeMatch[1];
-        }
-    } catch (e) { console.warn("URL Error", e); }
-    setEmbedUrl(finalUrl);
+    setEmbedUrl(buildEmbedUrl(videoUrl));
   };
 
   const startDrag = (e) => { e.stopPropagation(); try { e.target.setPointerCapture(e.pointerId); } catch {} dragInfo.current = { ...dragInfo.current, isDragging: true, isResizing: false, startX: e.clientX, startY: e.clientY, initialX: blockerState.x, initialY: blockerState.y }; };
@@ -267,6 +273,8 @@ export default function App() {
       setSkaterInfo({ id: '', comp: skaterInfo.comp, stn: '', noc: '', name: '' });
       setSkaterList([]);
       setCurrentSkaterIndex(0);
+      setVideoUrl('');
+      setEmbedUrl('');
       setIsPcsPanelOpen(false); // 關閉 PCS 面板
     }
   };
@@ -349,6 +357,9 @@ export default function App() {
         setSkaterList(loadedSkaters);
         setCurrentSkaterIndex(0);
         setSkaterInfo(loadedSkaters[0]);
+        const eventVideoUrl = await supabaseLegacy.getEventVideo(compName);
+        setVideoUrl(eventVideoUrl || '');
+        setEmbedUrl(buildEmbedUrl(eventVideoUrl || ''));
         
         setIsJudgeMode(false); 
         resetScoresAndElements(false);
