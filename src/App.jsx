@@ -131,7 +131,7 @@ export default function App() {
 
   const [skaterList, setSkaterList] = useState([]);
   const [currentSkaterIndex, setCurrentSkaterIndex] = useState(0);
-  const [skaterInfo, setSkaterInfo] = useState({ id: '', comp: '', stn: '-', noc: '', name: 'WAITING FOR DATA...' });
+  const [skaterInfo, setSkaterInfo] = useState({ id: '', comp: '', stn: '1', noc: '', name: 'WAITING FOR DATA...' });
 
   useEffect(() => {
     if (notification) {
@@ -270,7 +270,7 @@ export default function App() {
       setBlindElementRows([]);
       setBlindPcsFields([]);
       setIsJudgeMode(false);
-      setSkaterInfo({ id: '', comp: skaterInfo.comp, stn: '', noc: '', name: '' });
+      setSkaterInfo({ id: '', comp: skaterInfo.comp, stn: '1', noc: '', name: '' });
       setSkaterList([]);
       setCurrentSkaterIndex(0);
       setVideoUrl('');
@@ -412,7 +412,22 @@ export default function App() {
   const handleNextSkater = () => {
     if (skaterList.length === 0) {
       if (isSent) {
-        handleNewProgram(false);
+        const currentStn = parseInt(skaterInfo.stn, 10);
+        const nextStn = Number.isInteger(currentStn) && currentStn > 0
+          ? currentStn + 1
+          : 1;
+        resetScoresAndElements(true);
+        setBlindElementRows([]);
+        setBlindPcsFields([]);
+        setIsJudgeMode(false);
+        setSkaterInfo({
+          id: '',
+          comp: skaterInfo.comp,
+          stn: String(nextStn),
+          noc: '',
+          name: ''
+        });
+        setIsPcsPanelOpen(false);
         setNotification('➡️ 已建立下一位空白表單，可繼續輸入。');
       }
       return;
@@ -445,8 +460,23 @@ export default function App() {
       setIsPcsPanelOpen(false); // 切換選手時關閉面板
     } else {
       if (window.confirm("已經是最後一位選手了！要開啟空白表單嗎？")) {
+        const lastImportedStn = parseInt(skaterList[skaterList.length - 1]?.stn, 10);
+        const nextStn = Number.isInteger(lastImportedStn) && lastImportedStn > 0
+          ? lastImportedStn + 1
+          : 1;
         setSkaterList([]);
-        handleNewProgram(false);
+        resetScoresAndElements(true);
+        setBlindElementRows([]);
+        setBlindPcsFields([]);
+        setIsJudgeMode(false);
+        setSkaterInfo({
+          id: '',
+          comp: skaterInfo.comp,
+          stn: String(nextStn),
+          noc: '',
+          name: ''
+        });
+        setIsPcsPanelOpen(false);
       }
     }
   };
